@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Coding Collab Tool</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/theme/material-darker.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='75' fill='%23ff9d2d'>&lt;/&gt;</text></svg>" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <section class="panel auth-panel">
+          <h1>Coding Collab</h1>
+          <p class="subtitle">Real-time collaboration</p>
+
+          <div class="auth-content" id="authContent">
+            <div class="auth-form">
+              <div class="form-group">
+                <label for="username">Username</label>
+                <input id="username" type="text" placeholder="Enter username" maxlength="64" />
+              </div>
+              <div class="form-group">
+                <label for="password">Password</label>
+                <input id="password" type="password" placeholder="Enter password" />
+              </div>
+              <div class="button-group">
+                <button id="loginBtn" class="btn btn-primary">Login</button>
+                <button id="registerBtn" class="btn btn-secondary">Register</button>
+              </div>
+            </div>
+            <div id="authStatus" class="status-message"></div>
+          </div>
+
+          <div class="auth-loggedin" id="authLoggedin" style="display: none;">
+            <div class="user-card">
+              <div class="user-label">Logged in as</div>
+              <div class="user-name" id="currentUsername">-</div>
+            </div>
+            <button id="disconnectAuthBtn" class="btn btn-danger">Disconnect</button>
+          </div>
+        </section>
+
+        <section class="panel doc-controls" id="docControls" style="display: none;">
+          <h2>Documents</h2>
+
+          <div class="control-group">
+            <label for="docTitle">Open or Create Document</label>
+            <div class="input-row">
+              <input id="docTitle" type="text" placeholder="Enter title" maxlength="128" />
+              <button id="connectBtn" class="btn btn-small">Open</button>
+            </div>
+          </div>
+
+          <div id="docStatus" class="status-message"></div>
+        </section>
+
+        <section class="panel current-doc" id="currentDocPanel" style="display: none;">
+          <h2>Current Document</h2>
+          <div class="doc-info">
+            <div class="info-row">
+              <span class="label">Title:</span>
+              <span id="currentDocTitle" class="value">-</span>
+            </div>
+            <div class="info-row">
+              <span class="label">ID:</span>
+              <span id="currentDocId" class="value">-</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Version:</span>
+              <span id="sidebarVersion" class="value">0</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel collaborators" id="collaboratorsPanel" style="display: none;">
+          <h2>Users in Room</h2>
+          <div class="user-count" id="userCount">0</div>
+          <ul class="user-list" id="userList"></ul>
+        </section>
+
+        <section class="panel activity-log" id="activityPanel" style="display: none;">
+          <h2>Activity</h2>
+          <ul class="activity-list" id="activityList"></ul>
+        </section>
+      </aside>
+
+      <main class="main-content">
+        <div class="doc-info-bar" id="docInfoBar" style="display: none;">
+          <span class="doc-info-item">
+            <strong>Document:</strong> <span id="barDocTitle">-</span>
+          </span>
+          <span class="doc-info-sep">|</span>
+          <span class="doc-info-item">
+            <strong>ID:</strong> <span id="barDocId">-</span>
+          </span>
+          <span class="doc-info-sep">|</span>
+
+          <span class="doc-info-item" id="barConnStatus">
+            <strong>Status:</strong> <span id="statusBadge" class="status-badge disconnected">Disconnected</span>
+          </span>
+        </div>
+
+        <div class="sync-status" id="syncStatus" style="display: none;">
+          <span id="syncStatusText">All changes saved</span>
+        </div>
+
+        <div class="conflict-banner" id="conflictBanner" style="display: none;">
+          <div class="conflict-content">
+            <strong>Conflict detected</strong>
+            <p>Server has a newer version. Choose action below:</p>
+            <div class="conflict-buttons">
+              <button id="reloadServerBtn" class="btn btn-small">Reload Server Version</button>
+              <button id="retryEditBtn" class="btn btn-small">Retry Edit</button>
+              <button id="compareBtn" class="btn btn-small">Compare Changes</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="error-banner" id="errorBanner" style="display: none;">
+          <span id="errorMessage">Error</span>
+          <button id="closeErrorBtn" class="close-btn">x</button>
+        </div>
+
+        <div class="reconnecting-banner" id="reconnectingBanner" style="display: none;">
+          <span>Reconnecting...</span>
+        </div>
+
+        <div class="editor-wrapper" id="editorWrapper">
+          <div class="placeholder-state" id="placeholderState">
+            <h2>Welcome to Coding Collab</h2>
+            <p>Log in and open a document to start collaborating.</p>
+          </div>
+
+          <div class="editor-container" id="editorContainer" style="display: none;">
+            <div id="monacoEditorContainer" class="monaco-editor-wrapper">
+              <textarea id="editor" class="code-editor" spellcheck="false" placeholder="Start typing collaborative code here..."></textarea>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="status-bar" id="statusBar" style="display: none;">
+          <div class="status-item">
+            <strong>Version:</strong> <span id="barVersion">0</span>
+          </div>
+          <div class="status-item">
+            <strong>Users:</strong> <span id="barPresence">1</span>
+          </div>
+          <div class="status-item">
+            <strong>Last event:</strong> <span id="barLastEvent">-</span>
+          </div>
+          <div class="status-item">
+            <strong>Sync:</strong> <span id="barSyncState">idle</span>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/javascript/javascript.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/python/python.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/clike/clike.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/css/css.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/xml/xml.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/htmlmixed/htmlmixed.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/sql/sql.min.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>
